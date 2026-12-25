@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Over My Head drums</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-title" content="Drums">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#4a0d1b;--deep:#35070f;--panel:#611628;--ink:#fff3ee;--soft:#f0c9c6;--chrome:#e9e4df;--tick:#e4002b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+main{max-width:960px;margin:auto}
+h1,h2{font-weight:600;line-height:1.1;margin:0}
+h1{font-size:24px;padding:12px 16px}
+h2{font-size:22px}
+button,select{font:inherit;font-size:16px;color:inherit;min-height:44px;border:0;border-radius:8px;background:var(--panel);padding:8px 14px}
+button[aria-pressed=true],#play{background:var(--chrome);color:var(--deep);font-weight:600}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#stage{width:min(100%,calc((100vh - 170px)*1.7778 + 52px));min-width:252px;margin:auto;display:grid;grid-template-columns:26px minmax(0,1fr) 26px;background:var(--chrome)}
+.rail{grid-column:2;height:28px;position:relative}
+.rail i{position:absolute;width:1px;height:10px;background:#8d847e}
+.top i{bottom:0}
+.bot i{top:0}
+.rail b{position:absolute;margin-left:-11px;border:11px solid transparent}
+.top b{bottom:0;border-bottom:0;border-top:20px solid var(--tick)}
+.bot b{top:0;border-top:0;border-bottom:20px solid var(--tick)}
+.side{position:relative;grid-row:2}
+.side b{position:absolute;margin-top:-13px;border:13px solid transparent}
+.l b{right:0;border-right:0;border-left:20px solid var(--tick)}
+.r{grid-column:3}
+.r b{left:0;border-left:0;border-right:20px solid var(--tick)}
+#sheet{grid-column:2;grid-row:2;aspect-ratio:16/9;min-height:200px;background:#111}
+iframe{display:block;width:100%;height:100%;border:0}
+#where{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:var(--deep);font-variant-numeric:tabular-nums}
+#dots{display:flex;gap:8px}
+#dots i{width:16px;height:16px;border-radius:50%;background:var(--panel)}
+#dots .on{background:var(--ink)}
+#dots .on:first-child{background:#ff5a6e}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#fix{padding:12px 16px 0}
+#fix button{flex:1}
+#fix #one{flex:1 1 100%;min-height:56px;font-weight:600}
+#msg{margin:12px 16px 0;padding:12px 14px;background:var(--chrome);color:var(--deep);border-radius:8px}
+section{padding:18px 16px 4px}
+#vid{width:min(100%,356px);height:200px;background:#111;margin-top:10px}
+.set{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:12px 0;border-bottom:1px solid #7b2a3c}
+small{display:block;color:var(--soft);font-size:14px}
+.val{min-width:64px;text-align:center}
+nav{position:fixed;inset:auto 0 0;background:var(--deep);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:8px}
+#play{font-size:20px;min-height:56px}
+@media(orientation:landscape) and (max-height:500px){h1{display:none}#play{min-height:44px}nav{padding-block:6px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Over My Head (Cable Car)</h1>
+<div id="stage">
+<div class="rail top"><span id="s1"></span><b id="t1"></b></div>
+<div class="side l"><b id="a1"></b></div>
+<div id="sheet"><div id="ytSheet"></div></div>
+<div class="side r"><b id="a2"></b></div>
+<div class="rail bot"><span id="s2"></span><b id="t2"></b></div>
+</div>
+<div id="where"><span id="pos">Loading YouTube</span><span id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="clock">0:00</span></div>
+<div id="fix" class="row"><button id="one">Tick off? Tap this on any beat 1</button><button id="bm">-1 beat</button><button id="bp">+1 beat</button></div>
+<div id="msg" role="status" hidden></div>
+<section>
+<h2>Drumless track</h2>
+<div id="vid"><div id="ytTrack"></div></div>
+<p>Track by Drum DNA Minus Tracks, sheet video by Jaslow Drum Sheets, both on YouTube.</p>
+</section>
+<section>
+<h2>Practice and fine-tuning</h2>
+<div class="set"><span>Loop a section<small id="loopTxt">Off</small></span><span class="row"><button id="la">Start here</button><button id="lb">End here</button><button id="lx">Clear</button></span></div>
+<div class="set"><span>Click on every beat</span><button id="click" aria-pressed="false">Off</button></div>
+<div class="set"><span>Sheet page turns<small>Plus turns the pages sooner</small></span><span class="row"><button data-k="off" data-d="-.5" aria-label="Later">-</button><span class="val" id="off"></span><button data-k="off" data-d=".5" aria-label="Sooner">+</button></span></div>
+<div class="set"><span>Tick timing<small>Plus moves the tick ahead</small></span><span class="row"><button data-k="lat" data-d="-.05" aria-label="Later">-</button><span class="val" id="lat"></span><button data-k="lat" data-d=".05" aria-label="Sooner">+</button></span></div>
+<div class="set"><span>Undo all timing changes</span><button id="reset">Reset</button></div>
+</section>
+</main>
+<nav aria-label="Playback"><div>
+<button id="home" aria-label="Back to the start">|&lt;</button>
+<button id="prev" aria-label="Previous line">&lt;</button>
+<button id="play">Play</button>
+<button id="next" aria-label="Next line">&gt;</button>
+<select id="rate" aria-label="Speed"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option></select>
+</div></nav>
+<script>
+const $ = i => document.getElementById(i);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+
+/* The sheet, line by line: section, first bar, row on the page, x of each downbeat, x of the line's end.
+   [x, n] spans n bars. x is measured on a page 964 wide. */
+const SPB = 240 / 116;
+const LINES = [
+['Intro', 1, 2, [[128, 2], [286, 8]], 905],
+['Verse', 11, 3, [121, 311, 516, 721], 908],
+['Verse', 15, 0, [121, 324, 525, 729], 908],
+['Chorus', 19, 1, [121, 311, 516, 721], 908],
+['Chorus', 23, 2, [121, 324, 525, 729], 908],
+['Bridge', 27, 3, [121, 309, 511, 713], 908],
+['Verse', 31, 0, [138, 345, [531, 2], [723, 2]], 905],
+['Verse', 37, 1, [121, 316, 527, 722], 908],
+['Chorus', 41, 2, [139, 325, 526, 725], 908],
+['Chorus', 45, 3, [121, 271, 430, 590, 756], 905],
+['Middle', 50, 0, [121, 308, 516, 719], 908],
+['Middle', 54, 1, [121, 314, 506, 698], 908],
+['Middle', 58, 2, [121, 321, 516, 721], 908],
+['Middle', 62, 3, [121, 335, 550, 733], 908],
+['Bridge', 66, 0, [123, [280, 7]], 905],
+['Bridge', 74, 1, [121, 322, 523, 725], 908],
+['Bridge', 78, 2, [121, 321, 524, 721], 908],
+['Chorus', 82, 3, [121, 311, 516, 721], 908],
+['Chorus', 86, 0, [121, 319, 519, 717], 908],
+['Outro', 90, 1, [121, 317, 513, 709], 908],
+['Outro', 94, 2, [121, 307, 492, 678], 908],
+['Outro', 98, 3, [123, 202, 294, 386], 480]
+];
+const ROW = [10.4, 36.7, 63, 88.7];
+const BAR = {};
+LINES.forEach(([sec, first, row, xs, end], line) => {
+  let b = first;
+  xs.forEach((q, i) => {
+    const [x, n] = [].concat(q, 1);
+    const w = (i + 1 < xs.length ? [].concat(xs[i + 1])[0] : end) - x;
+    for (let j = 0; j < n; j++) BAR[b++] = { sec, line, row, a: (x + w * j / n) / 9.64, z: (x + w * (j + 1) / n) / 9.64 };
+  });
+});
+BAR[38].z = 51.9;
+BAR[48].z = 75.5;
+const run = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const PLAYED = [...run(1, 38), ...run(31, 36), 39, 40, ...run(41, 48), ...run(41, 47), 49, ...run(50, 101)];
+const STARTS = run(0, PLAYED.length - 1).filter(i => !i || BAR[PLAYED[i]].line !== BAR[PLAYED[i - 1]].line);
+
+/* saved timing: off = sheet video minus track, lat = tick lead, fix = downbeats you tapped */
+const KEY = 'over-my-head-v1';
+const FRESH = { off: 0, lat: 0, fix: [{ b: 0, t: .3 }] };
+let D = { ...FRESH };
+try { D = { ...D, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {}
+  $('off').textContent = D.off.toFixed(1) + ' s';
+  $('lat').textContent = D.lat.toFixed(2) + ' s';
+}
+let tip = false;
+function say(m) { tip = false; $('msg').hidden = !m; $('msg').textContent = m; }
+
+/* played bar (0 is the first) from track time, and back */
+function conv(v, from, to, slope) {
+  const f = D.fix;
+  const i = Math.max(0, f.filter(q => q[from] <= v).length - 1);
+  const p = f[i], n = f[i + 1];
+  if (n && v >= p[from]) slope = (n[to] - p[to]) / (n[from] - p[from]);
+  return p[to] + (v - p[from]) * slope;
+}
+const barTime = b => conv(b, 'b', 't', SPB);
+const timeBar = t => conv(t, 't', 'b', 1 / SPB);
+
+/* YouTube players, with a smooth clock on top of YouTube's coarse one */
+let rate = 1;
+function player(id, video) {
+  const w = { ok: false, state: -1 };
+  let at = 0, base = 0, last = null;
+  w.time = () => {
+    const n = performance.now() / 1000;
+    const r = w.ok ? w.p.getCurrentTime() || 0 : 0;
+    if (w.state !== 1) { base = last = r; at = n; return r; }
+    let est = base + (n - at) * rate;
+    if (r !== last) {
+      est = Math.abs(r - est) > .35 ? r : est + (r - est) * .15;
+      base = est; at = n; last = r;
+    }
+    return est;
+  };
+  w.seek = t => { t = Math.max(0, t); w.p.seekTo(t, true); base = last = t; at = performance.now() / 1000; };
+  w.p = new YT.Player(id, {
+    width: '100%', height: '100%', videoId: video,
+    playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    events: {
+      onReady() { w.ok = true; if (w === sheet) w.p.mute(); },
+      onStateChange(e) { w.state = e.data; if (w === track) changed(); },
+      onError(e) { say('YouTube would not play the ' + (w === sheet ? 'sheet video' : 'drumless track') + ' (error ' + e.data + '). Send Claude that number.'); }
+    }
+  });
+  return w;
+}
+let sheet, track;
+window.onYouTubeIframeAPIReady = () => {
+  sheet = player('ytSheet', 'okuD4bwUlFg');
+  track = player('ytTrack', 'u1C5cCk4JwY');
+};
+const playing = () => track.state === 1;
+const now = () => track.time();
+const ready = () => track && track.ok && sheet.ok;
+
+let wake, stuck;
+function changed() {
+  const on = playing();
+  $('play').textContent = on ? 'Pause' : 'Play';
+  if (on) {
+    clearTimeout(stuck);
+    if (tip) say('');
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (wake) wake.release(); wake = l; }).catch(() => {});
+  } else if (track.state === 2 || track.state === 0) {
+    sheet.p.pauseVideo();
+    if (wake) wake.release();
+    wake = null;
+  }
+}
+function act(id, fn) {
+  $(id).onclick = () => ready() ? fn() : say('YouTube is still loading. Try again in a moment.');
+}
+act('play', () => {
+  if (playing()) return track.p.pauseVideo();
+  if (loop.b !== null && (now() < loop.a || now() >= loop.b)) seek(loop.a);
+  track.p.playVideo();
+  sheet.p.mute();
+  sheet.p.playVideo();
+  clearTimeout(stuck);
+  stuck = setTimeout(() => { say('If nothing is playing, tap the drumless track video itself once. Phones ask for that the first time.'); tip = true; }, 2500);
+});
+function seek(t) {
+  track.seek(t);
+  sheet.seek(t + D.off + (playing() ? sync.bias : 0));
+  sync.at = performance.now();
+}
+act('home', () => seek(0));
+function step(d) {
+  const p = timeBar(now() + D.lat) + .05;
+  const at = STARTS.filter(b => b <= p).length - 1;
+  const j = d > 0 ? at + 1 : at >= 0 && p - STARTS[at] > .8 ? at : at - 1;
+  if (j < 0) seek(0);
+  else if (j < STARTS.length) seek(barTime(STARTS[j]) - D.lat);
+}
+act('prev', () => step(-1));
+act('next', () => step(1));
+$('rate').onchange = () => {
+  rate = +$('rate').value;
+  if (ready()) { track.p.setPlaybackRate(rate); sheet.p.setPlaybackRate(rate); }
+};
+
+/* keep the muted sheet video in step with the track */
+const sync = { bias: 0, at: 0, tries: 0 };
+setInterval(() => {
+  if (!ready() || !playing()) return;
+  const want = now() + D.off;
+  if (want < 0 || want > sheet.p.getDuration() - .5) return;
+  if (sheet.state !== 1) { if (sheet.state !== 3) { sheet.p.mute(); sheet.p.playVideo(); } return; }
+  const d = sheet.time() - want;
+  if (performance.now() - sync.at < 2500 || Math.abs(d) < .15) return;
+  if (Math.abs(d) >= 1.5) sync.tries = 0;
+  else if (sync.tries >= 4 && Math.abs(d) < .5) return;
+  else sync.bias = clamp(sync.bias - d, 0, 1.2);
+  sync.tries++;
+  sync.at = performance.now();
+  sheet.seek(want + sync.bias);
+}, 400);
+
+/* fixing the tick by ear */
+act('one', () => {
+  if (!playing()) return say('Press Play, then tap this on any beat 1.');
+  const t = now() + D.lat;
+  const b = clamp(Math.round(timeBar(t)), 0, PLAYED.length - 1);
+  const d = t - barTime(b);
+  const tapped = D.tapped ? D.fix.filter(q => Math.abs(q.b - b) > 6) : [];
+  const f = [...tapped, { b, t }].sort((x, y) => x.b - y.b);
+  const ok = f.every((q, i) => !i || Math.abs((q.t - f[i - 1].t) / ((q.b - f[i - 1].b) * SPB) - 1) < .03);
+  D.fix = ok ? f : [{ b, t }];
+  D.tapped = true;
+  save();
+  say(Math.abs(d) < .03 ? 'Right on.' : 'Tick moved ' + Math.abs(d).toFixed(2) + ' s ' + (d > 0 ? 'later.' : 'earlier.'));
+});
+function shift(n) {
+  D.fix = D.fix.map(q => ({ b: q.b, t: q.t + n * SPB / 4 }));
+  save();
+  say('Tick moved one beat ' + (n > 0 ? 'later.' : 'earlier.'));
+}
+$('bm').onclick = () => shift(-1);
+$('bp').onclick = () => shift(1);
+$('reset').onclick = () => { D = { ...FRESH }; save(); say('Back to the original timing.'); };
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+  D[b.dataset.k] = Math.round((D[b.dataset.k] + +b.dataset.d) * 100) / 100;
+  sync.tries = 0;
+  save();
+  if (b.dataset.k === 'off' && ready()) sheet.seek(now() + D.off);
+});
+
+/* loop, snapped to whole bars */
+const loop = { a: null, b: null };
+const barNow = () => Math.max(0, Math.floor(timeBar(now() + D.lat) + .05));
+function loopText() {
+  $('loopTxt').textContent = loop.a === null ? 'Off' : loop.b === null ? 'From ' + mmss(loop.a) + ', now set the end' : mmss(loop.a) + ' to ' + mmss(loop.b);
+}
+act('la', () => { loop.a = Math.max(0, barTime(barNow()) - D.lat); loop.b = null; loopText(); });
+act('lb', () => {
+  if (loop.a === null) return say('Set where the loop starts first.');
+  const e = barTime(barNow() + 1) - D.lat;
+  if (e <= loop.a + .5) return say('The end has to come after the start.');
+  loop.b = e;
+  loopText();
+});
+$('lx').onclick = () => { loop.a = loop.b = null; loopText(); };
+
+/* click */
+let ac, clickOn = false;
+$('click').onclick = () => {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  ac.resume();
+  clickOn = !clickOn;
+  $('click').textContent = clickOn ? 'On' : 'Off';
+  $('click').setAttribute('aria-pressed', clickOn);
+};
+function tock(hi) {
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.value = hi ? 1760 : 1175;
+  g.gain.setValueAtTime(.35, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + .05);
+  o.connect(g).connect(ac.destination);
+  o.start(t);
+  o.stop(t + .06);
+}
+
+/* drawing */
+let lastLine = -1, lastBeat = '';
+function draw() {
+  requestAnimationFrame(draw);
+  if (!ready()) return;
+  let t = now();
+  if (loop.b !== null && playing() && t >= loop.b) { seek(loop.a); t = loop.a; }
+  $('clock').textContent = mmss(t);
+  const p = timeBar(t + D.lat);
+  const i = clamp(Math.floor(p), 0, PLAYED.length - 1);
+  const u = clamp(p - i, 0, 1), n = PLAYED[i], after = PLAYED[i + 1], q = BAR[n];
+  $('t1').style.left = $('t2').style.left = q.a + (q.z - q.a) * u + '%';
+  $('a1').style.top = $('a2').style.top = ROW[q.row] + '%';
+  if (q.line !== lastLine) {
+    lastLine = q.line;
+    $('s1').innerHTML = $('s2').innerHTML = Object.values(BAR).filter(o => o.line === q.line).map(o => '<i style="left:' + o.a + '%"></i>').join('');
+  }
+  const live = p >= 0 && p < PLAYED.length;
+  const jump = after && after !== n + 1 ? (after < n ? ', then back to ' : ', then skip to ') + after : '';
+  $('pos').textContent = p < 0 ? 'Get ready' : live ? q.sec + ', bar ' + n + jump : 'The end';
+  const b = live ? Math.min(3, Math.floor(u * 4)) : -1;
+  if (i + ':' + b === lastBeat) return;
+  lastBeat = i + ':' + b;
+  [...$('dots').children].forEach((e, k) => e.classList.toggle('on', k === b));
+  if (clickOn && playing() && b >= 0) tock(b === 0);
+}
+save();
+draw();
+const s = document.createElement('script');
+s.src = 'https://www.youtube.com/iframe_api';
+s.onerror = () => say('YouTube could not load. Check your connection and reload.');
+document.head.append(s);
+</script>
+</body>
+</html>
